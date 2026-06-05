@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reversi — Portfolio Izze</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --accent: #c8ff00;
+    --accent2: #ff4d00;
+    --gray: #1a1a1a;
+    --gray2: #2a2a2a;
+    --gray3: #3a3a3a;
+    --muted: #888;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-left {
+    padding: 60px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--gray3);
+  }
+  .hero-right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+    position: relative;
+  }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    display: inline-block;
+    padding: 4px 10px;
+    margin-bottom: 32px;
+  }
+  .hero-title {
+    font-size: clamp(56px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  .hero-title span {
+    color: var(--accent);
+    display: block;
+  }
+  .hero-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 360px;
+    margin-top: 32px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 32px;
+  }
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .meta-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .meta-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--white);
+  }
+
+  /* Board décoratif */
+  .board-deco {
+    display: grid;
+    grid-template-columns: repeat(8, 52px);
+    grid-template-rows: repeat(8, 52px);
+    gap: 3px;
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-16px) rotate(-3deg); }
+  }
+  .cell {
+    background: var(--gray2);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .cell.black::after {
+    content: '';
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--black);
+    border: 2px solid #444;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .cell.white::after {
+    content: '';
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--white);
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+  .cell.hint { background: var(--gray3); }
+  .cell.hint::before {
+    content: '';
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.6;
+  }
+
+  /* ===== SCROLL LINE ===== */
+  .marquee-bar {
+    border-top: 1px solid var(--gray3);
+    border-bottom: 1px solid var(--gray3);
+    padding: 14px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .marquee-inner {
+    display: inline-flex;
+    gap: 48px;
+    animation: marquee 20s linear infinite;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .marquee-accent { color: var(--accent); }
+
+  /* ===== SECTIONS ===== */
+  .section {
+    padding: 80px 48px;
+    border-bottom: 1px solid var(--gray3);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .section-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 48px;
+    letter-spacing: -0.02em;
+  }
+
+  /* ===== MODES GRID ===== */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--gray3);
+    border: 1px solid var(--gray3);
+  }
+  .mode-card {
+    background: var(--black);
+    padding: 36px 28px;
+    transition: background 0.2s;
+  }
+  .mode-card:hover { background: var(--gray2); }
+  .mode-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--gray3);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .mode-card:hover .mode-num { color: var(--accent); }
+  .mode-name {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .mode-desc {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .mode-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 3px 8px;
+    border: 1px solid;
+    margin-top: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .badge-duo { border-color: var(--accent); color: var(--accent); }
+  .badge-easy { border-color: #88cc44; color: #88cc44; }
+  .badge-hard { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ===== ARCHITECTURE ===== */
+  .arch-row {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    border: 1px solid var(--gray3);
+    margin-bottom: -1px;
+  }
+  .arch-label {
+    border-right: 1px solid var(--gray3);
+    padding: 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+  }
+  .arch-content {
+    padding: 24px;
+  }
+  .arch-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .arch-desc {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .methods-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .method-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    background: var(--gray2);
+    color: var(--white);
+    border-radius: 2px;
+  }
+
+  /* ===== ALGO ===== */
+  .algo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--gray3);
+    border: 1px solid var(--gray3);
+  }
+  .algo-card {
+    background: var(--black);
+    padding: 32px;
+  }
+  .algo-icon {
+    font-size: 36px;
+    margin-bottom: 16px;
+  }
+  .algo-name {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--accent);
+  }
+  .algo-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .code-block {
+    margin-top: 16px;
+    background: var(--gray2);
+    padding: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: #aaa;
+    line-height: 1.7;
+    border-left: 2px solid var(--accent);
+  }
+  .code-kw { color: var(--accent); }
+  .code-str { color: #ff9944; }
+  .code-comment { color: #555; }
+
+  /* ===== STATS ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--gray3);
+    border: 1px solid var(--gray3);
+  }
+  .stat-box {
+    background: var(--black);
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-top: 8px;
+  }
+
+  /* ===== RULES ===== */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--gray3);
+    border: 1px solid var(--gray3);
+  }
+  .rule-card {
+    background: var(--black);
+    padding: 28px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    transition: background 0.2s;
+  }
+  .rule-card:hover { background: var(--gray2); }
+  .rule-n {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gray3);
+    line-height: 1;
+    min-width: 40px;
+  }
+  .rule-card:hover .rule-n { color: var(--accent); }
+  .rule-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .rule-desc { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    padding: 40px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--gray3);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .footer-name {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .footer-name span { color: var(--accent); }
+  .footer-info {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .modes-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .rules-grid { grid-template-columns: 1fr; }
+    .algo-grid { grid-template-columns: 1fr; }
+    .arch-row { grid-template-columns: 1fr; }
+    .arch-label { border-right: none; border-bottom: 1px solid var(--gray3); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div>
+      <div class="tag">SAE — Java · BUT Informatique</div>
+      <h1 class="hero-title">
+        RE<span>VER</span>SI
+      </h1>
+      <p class="hero-sub">
+        Simulation complète du jeu de plateau Reversi en Java.<br>
+        IA difficile, mode duo, renversement multi-directionnel.<br>
+        Validé par le professeur.
+      </p>
+    </div>
+    <div class="hero-meta">
+      <div class="meta-item">
+        <span class="meta-label">Auteur</span>
+        <span class="meta-value">Izze</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Langage</span>
+        <span class="meta-value">Java</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Plateau</span>
+        <span class="meta-value">4×4 → 16×16</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Statut</span>
+        <span class="meta-value" style="color:var(--accent)">✓ Validé</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="board-deco" id="board"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-bar">
+  <div class="marquee-inner">
+    <span>Reversi</span>
+    <span class="marquee-accent">●</span>
+    <span>Java</span>
+    <span class="marquee-accent">●</span>
+    <span>IA Difficile</span>
+    <span class="marquee-accent">●</span>
+    <span>IA Facile</span>
+    <span class="marquee-accent">●</span>
+    <span>Mode Duo</span>
+    <span class="marquee-accent">●</span>
+    <span>Renversement 8 directions</span>
+    <span class="marquee-accent">●</span>
+    <span>BUT Informatique IUT Vannes</span>
+    <span class="marquee-accent">●</span>
+    <span>Reversi</span>
+    <span class="marquee-accent">●</span>
+    <span>Java</span>
+    <span class="marquee-accent">●</span>
+    <span>IA Difficile</span>
+    <span class="marquee-accent">●</span>
+    <span>IA Facile</span>
+    <span class="marquee-accent">●</span>
+    <span>Mode Duo</span>
+    <span class="marquee-accent">●</span>
+    <span>Renversement 8 directions</span>
+    <span class="marquee-accent">●</span>
+    <span>BUT Informatique IUT Vannes</span>
+    <span class="marquee-accent">●</span>
+  </div>
+</div>
+
+<!-- MODES -->
+<div style="max-width:1200px; margin:0 auto;">
+<section class="section">
+  <div class="section-number">01 / MODES DE JEU</div>
+  <h2 class="section-title">3 façons de jouer</h2>
+  <div class="modes-grid">
+    <div class="mode-card">
+      <div class="mode-num">01</div>
+      <div class="mode-name">Jeu Duo</div>
+      <div class="mode-desc">Deux joueurs humains s'affrontent.<br>
+      O contre X. Chacun joue à tour de rôle.<br>
+      Si aucun coup possible, le tour est passé.</div>
+      <span class="mode-badge badge-duo">2 joueurs</span>
+    </div>
+    <div class="mode-card">
+      <div class="mode-num">02</div>
+      <div class="mode-name">IA Facile</div>
+      <div class="mode-desc">L'IA choisit ses cases au hasard<br>
+      parmi les coups valides disponibles.<br>
+      Idéal pour apprendre.</div>
+      <span class="mode-badge badge-easy">Aléatoire</span>
+    </div>
+    <div class="mode-card">
+      <div class="mode-num">03</div>
+      <div class="mode-name">IA Difficile</div>
+      <div class="mode-desc">L'IA simule chaque coup possible<br>
+      et choisit celui qui retourne le plus<br>
+      de pions adverses.</div>
+      <span class="mode-badge badge-hard">Greedy algo</span>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="section">
+  <div class="section-number">02 / ARCHITECTURE</div>
+  <h2 class="section-title">Structure du code</h2>
+
+  <div class="arch-row">
+    <div class="arch-label">Cœur du jeu</div>
+    <div class="arch-content">
+      <div class="arch-title">Boucle principale</div>
+      <div class="arch-desc">La boucle vérifie à chaque tour les coups possibles pour chaque joueur via boucleVerification(). Si aucun coup n'est jouable, le joueur passe. La partie se termine quand les deux joueurs ne peuvent plus jouer.</div>
+      <div class="methods-list">
+        <span class="method-tag">jeuDuo()</span>
+        <span class="method-tag">jeuSolo()</span>
+        <span class="method-tag">boucleVerification()</span>
+        <span class="method-tag">placerPion()</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-row">
+    <div class="arch-label">Renversement</div>
+    <div class="arch-content">
+      <div class="arch-title">8 directions couvertes</div>
+      <div class="arch-desc">La méthode renversement() parcourt les 8 directions (haut, bas, gauche, droite + 4 diagonales). Elle retourne tous les pions adverses encadrés entre le pion posé et un pion allié.</div>
+      <div class="methods-list">
+        <span class="method-tag">renversement()</span>
+        <span class="method-tag">verification()</span>
+        <span class="method-tag">clearTab()</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-row">
+    <div class="arch-label">Plateau</div>
+    <div class="arch-content">
+      <div class="arch-title">Création & validation</div>
+      <div class="arch-desc">La taille du plateau est validée (paire, entre 4 et 16). Les 4 pions centraux sont placés automatiquement. Les cases jouables sont marquées '*' et supprimées à chaque tour.</div>
+      <div class="methods-list">
+        <span class="method-tag">creationPlateau()</span>
+        <span class="method-tag">tailleCorrecte()</span>
+        <span class="method-tag">copierTab()</span>
+        <span class="method-tag">affichage()</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-row">
+    <div class="arch-label">IA</div>
+    <div class="arch-content">
+      <div class="arch-title">Greedy — meilleur coup local</div>
+      <div class="arch-desc">L'IA difficile copie le tableau pour chaque case '*', simule le renversement, compte les pions gagnés, et joue le coup maximisant le score. L'IA facile tire au hasard.</div>
+      <div class="methods-list">
+        <span class="method-tag">placerPionIADifficile()</span>
+        <span class="method-tag">placerPionIAFacile()</span>
+        <span class="method-tag">compterPionsX()</span>
+        <span class="method-tag">compterPionsO()</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ALGO IA -->
+<section class="section">
+  <div class="section-number">03 / ALGORITHMES</div>
+  <h2 class="section-title">Comment fonctionne l'IA difficile</h2>
+  <div class="algo-grid">
+    <div class="algo-card">
+      <div class="algo-icon">⚙️</div>
+      <div class="algo-name">Stratégie Greedy</div>
+      <div class="algo-text">
+        Pour chaque case marquée '*' (coup valide) :<br>
+        1. Copie du plateau courant<br>
+        2. Simulation du coup<br>
+        3. Comptage des pions retournés<br>
+        4. Mémorisation du meilleur coup<br><br>
+        Complexité : O(n² × directions)
+      </div>
+    </div>
+    <div class="algo-card">
+      <div class="algo-icon">📐</div>
+      <div class="algo-name">Extrait de code</div>
+      <div class="code-block">
+<span class="code-comment">// Copie + simulation</span><br>
+<span class="code-kw">char</span>[][] copie = copierTab(tab);<br>
+copie[i][j] = joueur;<br>
+renversement(copie, i, j, tour);<br>
+<br>
+<span class="code-comment">// Calcul du gain</span><br>
+<span class="code-kw">int</span> nbRetournes =<br>
+&nbsp; compterPionsX(copie)<br>
+&nbsp; - compterPionsX(tab) - 1;<br>
+<br>
+<span class="code-kw">if</span> (nbRetournes &gt; maxRetournes) {<br>
+&nbsp; meilleurLigne = i;<br>
+&nbsp; meilleurColonne = j;<br>
+}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="section">
+  <div class="section-number">04 / CHIFFRES</div>
+  <h2 class="section-title">En quelques chiffres</h2>
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num">8</div>
+      <div class="stat-label">Directions de renversement</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Modes de jeu</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">16</div>
+      <div class="stat-label">Taille max du plateau</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">~25</div>
+      <div class="stat-label">Méthodes Java</div>
+    </div>
+  </div>
+</section>
+
+<!-- RÈGLES -->
+<section class="section">
+  <div class="section-number">05 / RÈGLES</div>
+  <h2 class="section-title">Règles du Reversi</h2>
+  <div class="rules-grid">
+    <div class="rule-card">
+      <div class="rule-n">01</div>
+      <div>
+        <div class="rule-title">But du jeu</div>
+        <div class="rule-desc">Avoir le plus de pions de sa couleur à la fin de la partie.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-n">02</div>
+      <div>
+        <div class="rule-title">Joueurs</div>
+        <div class="rule-desc">Deux joueurs s'affrontent : |X| contre |O|.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-n">03</div>
+      <div>
+        <div class="rule-title">Coup valide</div>
+        <div class="rule-desc">Le pion posé doit encadrer au moins un pion adverse entre lui et un autre pion de la même couleur.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-n">04</div>
+      <div>
+        <div class="rule-title">Captures</div>
+        <div class="rule-desc">Les pions adverses pris entre deux pions sont retournés.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-n">05</div>
+      <div>
+        <div class="rule-title">Passer son tour</div>
+        <div class="rule-desc">Si aucun coup n'est possible, le joueur passe son tour automatiquement.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-n">06</div>
+      <div>
+        <div class="rule-title">Fin de partie</div>
+        <div class="rule-desc">Quand plus aucun joueur ne peut jouer. Le joueur avec le plus de pions gagne.</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-name">IZZE<span>.</span></div>
+  <div class="footer-info">
+    BUT Informatique — IUT Vannes (UBS)<br>
+    Projet SAE · Java · Reversi
+  </div>
+</footer>
+
+<script>
+  // Génération du plateau décoratif 8x8
+  const board = document.getElementById('board');
+  const initial = [
+    [' ',' ',' ',' ',' ',' ',' ',' '],
+    [' ',' ',' ',' ',' ',' ',' ',' '],
+    [' ',' ',' ','*',' ',' ',' ',' '],
+    [' ',' ','*','W','B','*',' ',' '],
+    [' ',' ',' ','B','W','*',' ',' '],
+    [' ',' ',' ','*',' ',' ',' ',' '],
+    [' ',' ',' ',' ',' ',' ',' ',' '],
+    [' ',' ',' ',' ',' ',' ',' ',' '],
+  ];
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const v = initial[r][c];
+      if(v==='B') cell.classList.add('black');
+      else if(v==='W') cell.classList.add('white');
+      else if(v==='*') cell.classList.add('hint');
+      board.appendChild(cell);
+    }
+  }
+</script>
+</body>
+</html>
